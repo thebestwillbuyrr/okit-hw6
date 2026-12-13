@@ -40,22 +40,23 @@ def server_for_tests(tmp_path_factory):
 
     work_dir = tmp_path_factory.mktemp("accounts")
     log = work_dir / "server.log"
-    with log.open("w") as output, Popen(  # nosec B603
-        [java, "-jar", str(jar), str(port)],
-        cwd=work_dir,
-        stdout=output,
-        stdin=PIPE,
-        text=True,
-    ) as process:
-        try:
-            _wait_for_server(process, log)
-            yield f"http://{host}:{port}"
-        finally:
+    with log.open("w") as output:
+        with Popen(  # nosec B603
+            [java, "-jar", str(jar), str(port)],
+            cwd=work_dir,
+            stdout=output,
+            stdin=PIPE,
+            text=True,
+        ) as process:
             try:
-                process.communicate("stop\n", timeout=5)
-            except TimeoutExpired:
-                process.kill()
-                process.wait()
+                _wait_for_server(process, log)
+                yield f"http://{host}:{port}"
+            finally:
+                try:
+                    process.communicate("stop\n", timeout=5)
+                except TimeoutExpired:
+                    process.kill()
+                    process.wait()
 
 
 class TestServerClientSystem:
